@@ -76,6 +76,9 @@ so the network has a single input.
 | 8-bit model | 210 KB |
 | Sampler | DDIM, 10 steps, cosine schedule |
 
+The trained model is in this repo, in `runs/h64s-v-qata/`. The same model, with a model
+card, is on Hugging Face: [jmclean/esp32-diffusion](https://huggingface.co/jmclean/esp32-diffusion).
+
 ## Fitting the cache
 
 The first version of this network, with plain 3x3 layers throughout (0.48 M parameters),
