@@ -9,7 +9,9 @@ A diffusion model small enough for the ESP32-S3. It draws butterflies from pure 
 It runs on an M5Stack CoreS3: the app in `app/` draws a butterfly in about 6 seconds,
 showing the network's current guess after each step. Tap the screen for another.
 
-![The app on the CoreS3](docs/app.png)
+| Forming, step by step | The app on the CoreS3 |
+|---|---|
+| ![Butterflies forming from noise](docs/forming.gif) | ![The app on the CoreS3](docs/app.png) |
 
 ## The trick: half a butterfly
 
@@ -28,18 +30,24 @@ its nearest training image is 0.31, the same as from a real butterfly to its nea
 one. The closest matches are pale butterflies, close mostly because both are largely white
 background, and their wing patterns differ.
 
-## Surviving 8 bits
+## Keeping the colours in 8 bits
 
-ESP-DL runs networks in 8-bit integers, with one power-of-two scale per layer. The first
-network turned blue when quantised: small errors in its noise prediction added up over the
-20 steps. Three changes fixed it:
+The network is trained on the Mac with 32-bit numbers, but the board runs it with 8-bit
+ones, which are faster and smaller but less exact. When the first network was cut down to
+8 bits, its butterflies turned blue: small errors added up over the 20 drawing steps. Two
+changes fixed it:
 
-- **v-prediction:** the network predicts a mix of the clean image and the noise, so its
-  errors go into the picture directly instead of being multiplied up in the early steps.
-- **8-bit weights in training:** for the last 5,000 of 20,000 steps every layer's weights
-  are rounded the way ESP-DL stores them, so the network learns weights that survive it.
-- **8-bit activations in training:** in the same steps every layer's output is rounded too,
-  with a power-of-two scale from a running average of its range.
+- **Guessing the picture, not just the noise:** at each step the network makes a guess,
+  and the sampler works out the finished butterfly from it. The first network guessed the
+  noise. Early on, when the picture is almost all noise, getting the butterfly from that
+  guess means dividing by a tiny number, so a small error in the guess became a big one
+  in the picture. The new network guesses a mix of the butterfly and the noise (called
+  v-prediction), which needs no such division, so small errors stay small.
+- **Training with the rounding on:** the board can't hold a number like 0.0371 exactly, so
+  it rounds it to the nearest value it can, such as 0.0391. Across every weight and every
+  layer, those small errors add up. For the last quarter of training, the Mac does the
+  same rounding, so the network learns to draw good butterflies in spite of it. This is
+  called quantisation-aware training.
 
 Full precision on the top two rows, 8-bit underneath, same starting noise:
 
@@ -49,8 +57,8 @@ Full precision on the top two rows, 8-bit underneath, same starting noise:
 |---|---|---|
 | First network, 8-bit | about 45 | strong blue |
 | First network, 8-bit with bias correction | 39.7 | +15, +6, -11 |
-| v-prediction and 8-bit weights in training | 11.5 | +8, +10, +10 |
-| v-prediction, 8-bit weights and activations in training | 7.1 | +3, +3, +2 |
+| v-prediction, weights rounded in training | 11.5 | +8, +10, +10 |
+| v-prediction, weights and layer outputs rounded in training | 7.1 | +3, +3, +2 |
 | The same, with split layers (the network in the app) | 6.8 | -2, -1, +2 |
 
 ## The network
