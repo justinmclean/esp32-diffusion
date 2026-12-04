@@ -1,12 +1,12 @@
 # ESP32 Diffusion
 
 A diffusion model small enough for the ESP32-S3. It draws butterflies from pure noise in
-20 steps, with the same kind of method as Stable Diffusion, but in 0.17 M parameters and
+10 steps, with the same kind of method as Stable Diffusion, but in 0.17 M parameters and
 8-bit integers.
 
 ![Butterflies from the trained network](docs/samples.png)
 
-It runs on an M5Stack CoreS3: the app in `app/` draws a butterfly in about 6 seconds,
+It runs on an M5Stack CoreS3: the app in `app/` draws a butterfly in about 3 seconds,
 showing the network's current guess after each step. Tap the screen for another.
 
 | Forming, step by step | The app on the CoreS3 |
@@ -34,7 +34,7 @@ background, and their wing patterns differ.
 
 The network is trained on the Mac with 32-bit numbers, but the board runs it with 8-bit
 ones, which are faster and smaller but less exact. When the first network was cut down to
-8 bits, its butterflies turned blue: small errors added up over the 20 drawing steps. Two
+8 bits, its butterflies turned blue: small errors added up over the drawing steps. Two
 changes fixed it:
 
 - **Guessing the picture, not just the noise:** at each step the network makes a guess,
@@ -74,7 +74,7 @@ so the network has a single input.
 | Parameters | 0.17 M |
 | Work per step | 116 M multiply-adds |
 | 8-bit model | 210 KB |
-| Sampler | DDIM, 20 steps, cosine schedule |
+| Sampler | DDIM, 10 steps, cosine schedule |
 
 ## Fitting the cache
 
@@ -91,12 +91,31 @@ instead of 83 KB, and a ninth of the arithmetic. Every layer's weights now fit t
 The network's time per butterfly dropped from 28.1 to 4.6 seconds, and the butterflies
 are as good:
 
-| Network | Parameters | Time per butterfly (model) | Whole butterfly |
+| Network, 20 steps | Parameters | Time per butterfly (model) | Whole butterfly |
 |---|---|---|---|
 | Plain 3x3 layers | 0.48 M | 28.1 s | 30.6 s |
 | Split layers | 0.17 M | 4.6 s | 6.4 s |
 
-The rest of the 6.4 seconds is drawing the screen after every step.
+The rest of the time is drawing the screen after every step.
+
+## Fewer steps
+
+The network was trained and first run with 20 steps, but 10 give butterflies you can't
+tell apart, in half the time. In the 8-bit simulation, from the same starting noise:
+
+| Steps | Difference from 20 steps (out of 255) | On the board |
+|---|---|---|
+| 20 | 0 | 6.4 s |
+| 10 | 5.0 | 3.2 s |
+| 7 | 8.0 | |
+| 5 | 11.4, slightly softer | |
+
+The difference at 10 steps is smaller than rounding to 8 bits costs on its own (6.8). The
+app uses 10.
+
+Distillation (training a second network to take one step where the first takes two) was
+tried for 10 steps and came out grainier in 8 bits than simply taking 10 steps with this
+network, so it isn't used.
 
 ## Files
 

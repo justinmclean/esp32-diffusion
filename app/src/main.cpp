@@ -1,4 +1,4 @@
-// Draws a butterfly from noise on the CoreS3: 20 DDIM steps of the 8-bit half-image
+// Draws a butterfly from noise on the CoreS3: 10 DDIM steps of the 8-bit half-image
 // network (runs/h64s-v-qata), the left half mirrored into the right. Tap for another.
 // Serial: each finished butterfly is sent as hex (left half, RGB, row by row); send 's'
 // for a screenshot (RGB565 hex, row by row).
@@ -9,7 +9,7 @@
 
 extern const uint8_t model_start[] asm("_binary_model_butterfly_espdl_start");
 
-static const int H = 64, W = 32, STEPS = 20;
+static const int H = 64, W = 32, STEPS = 10;
 static const int IMG = 192;                          // the 64 x 64 butterfly, 3x, smoothed
 static const int X0 = (320 - IMG) / 2, Y0 = 24;
 static const int BAR_Y = Y0 + IMG + 8, BAR_H = 6;
