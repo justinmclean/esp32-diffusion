@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+data/
+*.bin
+# Keep only the final trained network from runs/.
+runs/*
+!runs/h64s-v-qata/
+runs/h64s-v-qata/*
+!runs/h64s-v-qata/config.json
+!runs/h64s-v-qata/model.pt
+!runs/h64s-v-qata/model_w8a8.espdl
+app/.pio/
