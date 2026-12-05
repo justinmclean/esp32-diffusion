@@ -16,7 +16,7 @@ import os
 import sys
 
 import torch
-from torch.utils.data import DataLoader
+from espdl import export_espdl
 
 import train
 from unet import UNet
@@ -64,26 +64,9 @@ def sample(net, n, seed, record=None):
 calib = []
 sample(model, 8, seed=99, record=calib)
 
-from esp_ppq.api import espdl_quantize_torch  # noqa: E402
-from esp_ppq.api.setting import QuantizationSettingFactory  # noqa: E402
-from esp_ppq.executor import TorchExecutor  # noqa: E402
-
-setting = QuantizationSettingFactory.espdl_setting()
-setting.bias_correct = "bias" in passes
-setting.equalization = "equal" in passes
-setting.lsq_optimization = "lsq" in passes
-
-graph = espdl_quantize_torch(
-    model=model, espdl_export_file=f"{run}/model_{tag}.espdl", setting=setting,
-    calib_dataloader=DataLoader(calib, batch_size=1), calib_steps=len(calib),
-    input_shape=[1, 4, H, W], target="esp32s3", quant_type=quant, device="cpu",
-    error_report=False, verbose=0)
-ex = TorchExecutor(graph, device="cpu")
-
-
-def qnet(x):
-    return ex.forward(x)[0]
-
+qnet = export_espdl(model, f"{run}/model_{tag}.espdl", calib, [1, 4, H, W], quant,
+                   bias_correct="bias" in passes, equalization="equal" in passes,
+                   lsq="lsq" in passes)
 
 n = 32
 fp = sample(model, n, seed=1)

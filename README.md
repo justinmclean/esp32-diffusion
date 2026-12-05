@@ -89,7 +89,7 @@ PSRAM, where the weights live, is 32 KB.
 
 Those five layers are now split into two, depthwise then pointwise, as in Google's
 MobileNet: a 3x3 that looks at each channel by itself, then a 1x1 that mixes the channels
-at each pixel (`conv3` in `unet.py`). For the 96-channel layers that is 10 KB of weights
+at each pixel (`conv3`, now in the esp32-ai library's `src/espdl.py`). For the 96-channel layers that is 10 KB of weights
 instead of 83 KB, and a ninth of the arithmetic. Every layer's weights now fit the cache.
 The network's time per butterfly dropped from 28.1 to 4.6 seconds, and the butterflies
 are as good:
@@ -133,10 +133,14 @@ network, so it isn't used.
 
 ## Running it
 
-Needs Python 3.11 and [uv](https://docs.astral.sh/uv/).
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/). The 8-bit training layers, the
+cache-aware 3x3 conv and the ESP-PPQ export come from the
+[esp32-ai](https://github.com/justinmclean/esp32-ai) library (`src/espdl.py`), installed
+without its own dependencies so the versions below stay as they are:
 
 ```bash
-uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python --no-deps "esp32-ai @ git+https://github.com/justinmclean/esp32-ai@3a4f9ff"
 ```
 
 The training data is 1,000 public domain (CC0) butterfly photos from the Smithsonian, via

@@ -8,59 +8,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-
-def fake_quant(w):
-    """Round weights as ESP-DL stores them: int8, one power-of-two scale per tensor. The
-    gradient passes straight through, so training can learn weights that round well."""
-    scale = 2.0 ** torch.ceil(torch.log2(w.detach().abs().max().clamp(min=1e-8) / 127))
-    q = (w / scale).round().clamp(-128, 127) * scale
-    return w + (q - w).detach()
-
-
-class ActQ(nn.Module):
-    """Rounds activations to 8 bits as ESP-DL does (one power-of-two scale per tensor) when
-    on = True. The range is a running average of the largest value seen in training; it is
-    not saved, since ESP-PPQ sets the device's ranges itself when it quantises."""
-    on = False
-
-    def __init__(self):
-        super().__init__()
-        self.register_buffer("amax", torch.zeros(()), persistent=False)
-
-    def forward(self, x):
-        if not self.on:
-            return x
-        if self.training:
-            m = x.detach().abs().max()
-            self.amax.copy_(m if self.amax == 0 else 0.99 * self.amax + 0.01 * m)
-        scale = 2.0 ** torch.ceil(torch.log2(self.amax.clamp(min=1e-8) / 127))
-        q = (x / scale).round().clamp(-128, 127) * scale
-        return x + (q - x).detach()
-
-
-class Conv(nn.Conv2d):
-    """A Conv2d that can train with its weights rounded to 8 bits (qat = True), and its
-    output too (ActQ.on = True)."""
-    qat = False
-
-    def __init__(self, *args, **kw):
-        super().__init__(*args, **kw)
-        self.aq = ActQ()
-
-    def forward(self, x):
-        return self.aq(self._conv_forward(x, fake_quant(self.weight) if self.qat else self.weight, self.bias))
-
-
-CACHE_WEIGHTS = 24 * 1024   # bytes of int8 weights a 3x3 layer may have and still run fast
-
-
-def conv3(cin, cout, sep):
-    """A 3x3 conv. With sep, one whose weights would not fit the ESP32-S3's 32 KB data cache
-    is split depthwise then pointwise, as in MobileNet: a 3x3 per channel, then a 1x1 that
-    mixes the channels."""
-    if not sep or cin * cout * 9 <= CACHE_WEIGHTS:
-        return Conv(cin, cout, 3, padding=1)
-    return nn.Sequential(Conv(cin, cin, 3, padding=1, groups=cin), Conv(cin, cout, 1))
+# The 8-bit training layers and the cache-aware 3x3 conv live in the esp32-ai library
+# (src/espdl.py), so other ESP-DL networks can use them; see README.md for installing it.
+from espdl import CACHE_WEIGHTS, ActQ, Conv, conv3, fake_quant  # noqa: F401
 
 
 class Block(nn.Module):

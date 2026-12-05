@@ -28,7 +28,8 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
-from unet import ActQ, Conv, UNet, VARIANTS  # noqa: E402
+from espdl import set_qat  # noqa: E402
+from unet import UNet, VARIANTS  # noqa: E402
 
 T = 1000   # training noise levels
 
@@ -136,8 +137,9 @@ def main():
     t0 = time.time()
     for step in range(1, args.steps + 1):
         if step == args.steps - args.qat_steps + 1 and args.qat_steps:
-            Conv.qat = True   # from here on every conv sees its weights rounded to 8 bits
-            ActQ.on = args.qat_act   # and, with --qat_act, every layer's output
+            # from here on every conv sees its weights rounded to 8 bits and, with
+            # --qat_act, every layer's output too
+            set_qat(weights=True, acts=args.qat_act)
             print(f"step {step}: 8-bit weights from here", flush=True)
         x0 = data[torch.randint(len(data), (args.batch,), device=device)]
         if not half:   # a flipped half would put the body on the wrong edge
